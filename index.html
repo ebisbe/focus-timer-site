@@ -10,10 +10,11 @@
   <meta property="og:type" content="website">
   <title>Focus - Timer · Focus. Pause. Move.</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261122-demo-nav-1">
-  <link rel="stylesheet" href="landing.css?v=20261122-demo-nav-1">
-  <link rel="stylesheet" href="native-demo.css?v=20261122-demo-nav-1">
-  <script src="demo.js?v=20261122-demo-nav-1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261122-analytics-1">
+  <link rel="stylesheet" href="landing.css?v=20261122-analytics-1">
+  <link rel="stylesheet" href="native-demo.css?v=20261122-analytics-1">
+  <script src="analytics.js?v=20261122-analytics-1" defer></script>
+  <script src="demo.js?v=20261122-analytics-1" defer></script>
 </head>
 <body class="landing">
   <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -39,6 +40,12 @@
       <p class="hero-details">macOS 13+ <span aria-hidden="true">·</span> No account needed <span aria-hidden="true">·</span> No subscription</p>
     </section>
 
+    <aside id="analytics-preferences" class="analytics-preferences wrap" aria-labelledby="analytics-heading" hidden>
+      <h2 id="analytics-heading" tabindex="-1">Help us understand what’s useful?</h2>
+      <p>With your permission, we use PostHog EU to count page views, demo milestones and App Store clicks. No recordings, typed demo text or persistent visitor identifiers. Your choice does not affect the demo or app. <a href="privacy/#website-analytics">Details</a></p>
+      <p id="analytics-choice"></p>
+      <div class="analytics-actions"><button id="analytics-allow" type="button">Allow analytics</button><button id="analytics-decline" type="button">Decline analytics</button></div>
+    </aside>
     <section id="interactive-demo" class="demo-section wrap" aria-labelledby="demo-heading">
       <div class="demo-caption"><h2 id="demo-heading"><span class="live-dot" aria-hidden="true"></span>How it works: try a little workday.</h2><span>Interactive preview <span aria-hidden="true">/</span> about 30 seconds</span></div>
       <div id="workday-demo" class="workday-demo" data-state="idle" hidden>
@@ -162,12 +169,14 @@
         <details><summary>Is this a browser app or a Mac app?</summary><p>The interactive preview runs in your browser, but Focus - Timer is a native Mac app. It requires macOS 13 or later and lives in the menu bar. There is no iPhone, Windows or browser version.</p></details>
         <details><summary>What’s free, and is there a subscription?</summary><p>Basic focus sessions have no daily limit. Version 1.1 adds 36 free movements. The optional Full Version is a one-time purchase that adds 36 more movements and advanced focus tools. There is no subscription.</p></details>
         <details><summary>Will more movements be added?</summary><p>Yes. Version 1.1 starts with 72 movements in total: 36 Free and 36 additional movements in Full Version. That’s a starting collection, not a final limit. We plan to add more movements in future updates; there’s no fixed release schedule yet.</p></details>
-        <details><summary>Does the website save what I type in the demo?</summary><p>No. The demo keeps your example session in this page’s memory only. It does not send it to a server or save it between visits. This page uses no third-party analytics, cookies or external fonts. Read our <a href="privacy/">privacy policy</a> for the Mac app’s data practices.</p></details>
+        <details><summary>Does the website save what I type in the demo?</summary><p>No. The demo keeps your example session in this page’s memory only. It does not send it to a server or save it between visits. Optional website analytics count only page views, demo milestones and App Store clicks after you allow them. Only your analytics choice is saved in browser storage; there are no analytics cookies or external fonts. Read our <a href="privacy/">privacy policy</a> for details and the Mac app’s separate data practices.</p></details>
       </div>
     </section>
 
     <section class="closing-section wrap" aria-labelledby="closing-heading"><img class="brand-icon" src="assets/focus-timer.svg" alt="Focus - Timer" width="64" height="64"><p class="overline">YOUR WORK MATTERS. SO DO YOUR BREAKS.</p><h2 id="closing-heading">A little focus.<br>A little more <em>you.</em></h2><a class="button button-dark" href="https://apps.apple.com/app/id6819719002">Download free for Mac <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></a><p class="hero-details">Made for your Mac. And the person sitting in front of it.</p></section>
   </main>
   <footer class="landing-footer wrap"><a class="wordmark" href="./"><img class="brand-icon" src="assets/focus-timer.svg" alt="" width="32" height="32">Focus <span class="wordmark-light">— Timer</span></a><span>© 2026 Enric Bisbe Gil</span><nav aria-label="Footer"><a href="support/">Support</a><a href="privacy/">Privacy</a><a href="mailto:focustimer.support@proton.me">Say hello <span aria-hidden="true">↗</span></a></nav></footer>
+  <div class="wrap analytics-footer"><button class="analytics-settings" data-analytics-settings type="button" hidden>Analytics settings</button></div>
+  <p id="analytics-status" class="visually-hidden" role="status" aria-live="polite"></p>
 </body>
 </html>

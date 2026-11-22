@@ -3,10 +3,61 @@
 Public landing, support and privacy pages for the macOS app. Plain HTML, CSS and
 JavaScript; no build step or production dependencies.
 
-The home page also contains a lightweight, local-only interactive product tour
-(`landing.css`, `native-demo.css` and `demo.js`). It makes no network requests for demo data, uses no
-cookies or storage, and loads no external fonts, analytics or media. Support and
-privacy retain their separate, existing layout in `styles.css`.
+The home page also contains a lightweight interactive product tour
+(`landing.css`, `native-demo.css` and `demo.js`). Demo input stays in memory; it
+loads no external fonts or media. Optional, consent-gated home-page analytics
+are isolated in `analytics.js` (see below). Support and privacy retain their
+separate layout in `styles.css` and send no analytics.
+
+### Optional website analytics
+
+- PostHog EU project **Focus Timer — Website**, ID **363387**, in the existing
+  organization. Use <https://eu.posthog.com/project/363387> for product analytics.
+  Do not change the organization's other projects/settings.
+- `analytics.js` calls the documented public capture API directly; no browser SDK,
+  remote scripts, automatic capture, replay, feature flags or person identification.
+  Its public write-only project token is expected in client source. Never add a
+  personal/secret API key.
+- No request reaches PostHog until the visitor explicitly allows analytics.
+  Allow/decline have equal controls. The footer's **Analytics settings** button
+  and the privacy page's home-page link allow changing the choice.
+- Only the choice/expiry are stored, under `focus-timer-analytics-consent-v1`
+  in local storage, for 180 days. There are no analytics cookies or persistent
+  visitor IDs. If storage is blocked, consent lasts only for the current page.
+- Events use one random in-memory ID per page load, never linked to app installs.
+  Each event is counted at most once per page load while consent stays active.
+  Decline clears that ID, aborts pending fetches where possible and stops future
+  events, including in other open tabs. Delivered events cannot be recalled.
+  There is no backfill, queue or retry.
+- Event allowlist: `$pageview`, `website_demo_started` (timer menu opened),
+  `website_demo_movement_viewed` (suggestion panel reached),
+  `website_app_store_clicked` (download link clicked, **not** an installation).
+  A demo milestone is not evidence of real app use or exercise completion.
+- Event properties: fixed canonical home URL, `page: home`,
+  `environment: production|preview`, classified `referral_source`, and allowlisted
+  `utm_source`, `utm_medium`, `utm_campaign`. Unknown values become `other`.
+  Full URLs/query strings/fragments, raw referrers, click IDs, typed session names,
+  targets, email addresses and arbitrary DOM text are never passed.
+- Supported campaign values: sources `reddit`, `google`, `newsletter`, `linkedin`;
+  mediums `cpc`, `social`, `email`, `referral`; campaigns `launch`,
+  `movement-breaks`, `mac-focus`, `beta`. Extend these lists deliberately with tests.
+  Example: `/?utm_source=reddit&utm_medium=social&utm_campaign=movement-breaks`.
+- Every event sets `$process_person_profile: false`, `$geoip_disable: true`,
+  `$ip: null`. Project-level IP discard is an additional server safeguard.
+  The server still receives transport IPs; do not claim otherwise.
+- Filter reports to **`environment = production`**. Local verification uses
+  `preview`; browser tests intercept capture requests instead of sending them.
+  Distinct IDs count page loads, **not** unique people or returning users.
+- The [Website discovery — production dashboard](https://eu.posthog.com/project/363387/dashboard/1141225)
+  contains a four-series total-count trend, saved as
+  [Website discovery milestones (consented page loads)](https://eu.posthog.com/project/363387/insights/trvrW0uD).
+  Its saved `environment = production` filter excludes preview traffic.
+  PostHog's auto-generated starter dashboard is not tailored to this privacy model;
+  do not interpret its DAU/retention/country widgets as measurements we support.
+- Before publication, re-read the project IP/autocapture/replay controls, verify
+  live ingestion with preview events, and review policy accuracy. Retention uses
+  the service's existing settings; no custom retention schedule is assumed.
+  Native app analytics are out of scope and the app's no-analytics wording remains.
 
 The header's **How it works** link intentionally targets `#interactive-demo`,
 not the benefits section after it. The adjacent **Try a little workday** action
@@ -149,8 +200,8 @@ Visit http://localhost:8000/. Relative links work both locally and under the Git
 
 ### Keep preview assets in sync
 
-The home page's three stylesheets and `demo.js` share an explicit `?v=` revision
-in `index.html`. Bump **all four URLs together** when changing the landing-page
+The home page's three stylesheets, `analytics.js` and `demo.js` share an explicit `?v=` revision
+in `index.html`. Bump **all five URLs together** when changing the landing-page
 HTML/CSS/JS bundle. This prevents an already-open browser from combining fresh
 markup with an older cached stylesheet or script; fresh-context screenshots
 alone will not catch that failure. No build step or server configuration is needed.
@@ -170,7 +221,8 @@ npm test
 
 The tests start their own temporary local HTTP server. They cover the guided
 tour, keyboard navigation, custom input, reset, reduced motion, a no-JavaScript
-fallback, local links, no third-party requests/storage, and panel clipping at
+fallback, local links, no third-party requests before consent, analytics schema/
+consent/withdrawal/failure handling, and panel clipping at
 320, 390, 768, 1024 and 1440 pixels. To check another installed browser engine,
 use `BROWSER=webkit npm test` or `BROWSER=firefox npm test` after installing it
 with Playwright.

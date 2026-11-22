@@ -1,4 +1,4 @@
-/* A deliberately local, shortened product tour. No storage, network or analytics. */
+/* A local product tour. Only fixed milestones are offered to optional analytics. */
 (() => {
   "use strict";
 
@@ -219,6 +219,8 @@
 
   function render(nextState, moveFocus = true) {
     state = nextState;
+    if (state === "menu") window.dispatchEvent(new CustomEvent("focus-website-demo", { detail: "started" }));
+    if (state === "movement") window.dispatchEvent(new CustomEvent("focus-website-demo", { detail: "movement" }));
     const current = states[state];
     window.clearInterval(timer);
     timer = null;
