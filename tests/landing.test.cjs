@@ -87,7 +87,7 @@ test("guided tour supports custom sessions, static previews, alternative movemen
 
 test("keyboard-only path and Escape work with meaningful focus destinations", async () => {
   const page = await newPage();
-  await page.locator("[data-try-demo]").focus();
+  await page.locator(".hero [data-try-demo]").focus();
   await page.keyboard.press("Enter");
   assert.equal(await page.evaluate(() => document.activeElement.id), "menu-timer");
   await page.keyboard.press("Enter");
@@ -103,6 +103,27 @@ test("keyboard-only path and Escape work with meaningful focus destinations", as
   await page.keyboard.press("Enter");
   await assertState(page, "movement");
   assert.equal(await page.evaluate(() => document.activeElement.id), "movement-heading");
+  await page.close();
+});
+
+test("How it works lands on the sample and the header demo action restarts the guided experience", async () => {
+  const page = await newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
+  const navigation = page.getByRole("navigation", { name: "Main navigation", exact: true });
+  const howItWorks = navigation.getByRole("link", { name: "How it works", exact: true });
+  assert.equal(await howItWorks.getAttribute("href"), "#interactive-demo");
+  await howItWorks.click();
+  assert.equal(new URL(page.url()).hash, "#interactive-demo");
+  const sampleBeforeBenefits = await page.locator("#interactive-demo").evaluate((sample) => Boolean(sample.compareDocumentPosition(document.querySelector(".rhythm-section")) & Node.DOCUMENT_POSITION_FOLLOWING));
+  assert.equal(sampleBeforeBenefits, true, "Keep the interactive sample before the benefits section");
+  for (let step = 0; step < 4; step++) await page.locator("#demo-next").click();
+  await assertState(page, "movement");
+  const tryDemo = navigation.getByRole("link", { name: "Try a little workday", exact: true });
+  assert.equal(await tryDemo.isVisible(), true);
+  await tryDemo.click();
+  await assertState(page, "idle");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "menu-timer");
+  await page.keyboard.press("Enter");
+  await assertState(page, "menu");
   await page.close();
 });
 
@@ -415,6 +436,13 @@ test("suggestions keep per-movement targets, leave the break clock alone and res
 for (const width of [320, 390, 768, 1024, 1440]) {
   test(`all demo panels fit the desktop and the page at ${width}px`, async () => {
     const page = await newPage({ viewport: { width, height: 900 } });
+    assert.equal(await page.locator(".landing-header .nav-demo").isVisible(), true, "Keep the demo entry point visible at every screen width");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "Header links must not cause horizontal overflow");
+    if (width <= 850) {
+      await page.locator(".landing-header .nav-demo").click();
+      await assertState(page, "idle");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "menu-timer");
+    }
     for (const state of ["idle", "menu", "setup", "focus", "movement", "complete"]) {
       await assertState(page, state);
       const layout = await page.evaluate(() => {

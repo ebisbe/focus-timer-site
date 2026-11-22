@@ -8,6 +8,13 @@ The home page also contains a lightweight, local-only interactive product tour
 cookies or storage, and loads no external fonts, analytics or media. Support and
 privacy retain their separate, existing layout in `styles.css`.
 
+The header's **How it works** link intentionally targets `#interactive-demo`,
+not the benefits section after it. The adjacent **Try a little workday** action
+starts/restarts the guided sample; narrow headers retain a shorter **Try the demo**
+entry point rather than hiding it. Download links remain in the hero and closing
+sections on small screens. Keep the sample before the benefits so navigation does
+not inadvertently bypass the product demonstration. No interaction is forced.
+
 ### Brand assets
 
 - `assets/focus-timer.svg` uses the selected Equinocci white-background artwork

@@ -10,10 +10,10 @@
   <meta property="og:type" content="website">
   <title>Focus - Timer · Focus. Pause. Move.</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261122-launch-1">
-  <link rel="stylesheet" href="landing.css?v=20261122-launch-1">
-  <link rel="stylesheet" href="native-demo.css?v=20261122-launch-1">
-  <script src="demo.js?v=20261122-launch-1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261122-demo-nav-1">
+  <link rel="stylesheet" href="landing.css?v=20261122-demo-nav-1">
+  <link rel="stylesheet" href="native-demo.css?v=20261122-demo-nav-1">
+  <script src="demo.js?v=20261122-demo-nav-1" defer></script>
 </head>
 <body class="landing">
   <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -28,7 +28,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="landing-header wrap">
     <a class="wordmark" href="./" aria-label="Focus - Timer home"><img class="brand-icon" src="assets/focus-timer.svg" alt="" width="40" height="40">Focus <span class="wordmark-light">— Timer</span></a>
-    <nav aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#free-and-full">Free &amp; Full</a><a class="nav-download" href="https://apps.apple.com/app/id6819719002">Get it for Mac <span aria-hidden="true">↗</span></a></nav>
+    <nav aria-label="Main navigation"><a href="#interactive-demo">How it works</a><a class="nav-demo" href="#interactive-demo" data-try-demo><svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg><span class="nav-demo-label">Try a little workday</span><span class="nav-demo-mobile">Try the demo</span></a><a href="#free-and-full">Free &amp; Full</a><a class="nav-download" href="https://apps.apple.com/app/id6819719002">Get it for Mac <span aria-hidden="true">↗</span></a></nav>
   </header>
   <main id="main" class="landing-main">
     <section class="hero wrap" aria-labelledby="hero-heading">
@@ -40,7 +40,7 @@
     </section>
 
     <section id="interactive-demo" class="demo-section wrap" aria-labelledby="demo-heading">
-      <div class="demo-caption"><h2 id="demo-heading"><span class="live-dot" aria-hidden="true"></span>Your next workday, in miniature.</h2><span>Interactive preview <span aria-hidden="true">/</span> about 30 seconds</span></div>
+      <div class="demo-caption"><h2 id="demo-heading"><span class="live-dot" aria-hidden="true"></span>How it works: try a little workday.</h2><span>Interactive preview <span aria-hidden="true">/</span> about 30 seconds</span></div>
       <div id="workday-demo" class="workday-demo" data-state="idle" hidden>
         <div class="desktop">
           <div class="wallpaper" aria-hidden="true"><div class="sun"></div><div class="hill hill-back"></div><div class="hill hill-middle"></div><div class="hill hill-front"></div></div>
@@ -52,7 +52,7 @@
             <div class="window-chrome"><span class="traffic-lights"><i></i><i></i><i></i></span><span>A little headspace</span><span></span></div>
             <div class="document-content"><span class="document-date">MONDAY, AT HOME</span><h3>One thing<br>at a time.</h3><p>A little focus.<br>A proper pause.<br>Room for yourself.</p><div class="document-rule"></div><span id="focus-task" class="document-note">The rest can wait a moment.</span></div>
           </div>
-          <div id="idle-hint" class="desktop-hint"><span class="hint-arrow" aria-hidden="true">↗</span><span class="tiny-label">SMALL ICON. A LITTLE MORE BALANCE.</span><h3>Your workday starts here.</h3><p>Click the timer in the menu bar.<br>Let’s make a little room for you.</p></div>
+          <div id="idle-hint" class="desktop-hint"><span class="hint-arrow" aria-hidden="true">↗</span><span class="tiny-label">SMALL ICON. A LITTLE MORE BALANCE.</span><h3>Your workday starts here.</h3><p>Click the timer in the menu bar. <br>Let’s make a little room for you.</p></div>
           <div id="timer-menu" class="native-menu" aria-label="Focus - Timer menu preview" hidden>
             <button id="open-session" class="native-menu-item">Start Focus Session</button>
             <span class="native-menu-item" aria-disabled="true">Reset Focus Session</span>
