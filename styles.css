@@ -1,11 +1,11 @@
 :root {
   color-scheme: light dark;
-  --background: #fafbfe;
+  --background: #f6f9fc;
   --surface: #ffffff;
-  --text: #202a3b;
-  --muted: #536176;
-  --accent: #215bbb;
-  --border: #dce3ee;
+  --text: #173857;
+  --muted: #536b7d;
+  --accent: #306f99;
+  --border: #d8e3ec;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   line-height: 1.65;
 }
@@ -16,7 +16,8 @@ a:hover { text-decoration-thickness: 0.15em; }
 a:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; border-radius: 3px; }
 .site-header, main, footer { max-width: 800px; margin-inline: auto; padding-inline: 24px; }
 .site-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 24px; border-bottom: 1px solid var(--border); }
-.brand { color: var(--text); font-weight: 750; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-weight: 750; text-decoration: none; }
+.brand img { display: block; border-radius: 10px; }
 nav { display: flex; gap: 20px; }
 nav a[aria-current="page"] { font-weight: 700; }
 main { padding-block: 48px 64px; }

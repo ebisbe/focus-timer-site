@@ -1,0 +1,10 @@
+{
+  "name": "focus-timer-site",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/landing.test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.0"
+  }
+}

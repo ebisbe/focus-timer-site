@@ -3,33 +3,171 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Support and privacy information for Focus - Timer, a macOS menu-bar focus timer.">
-  <title>Focus - Timer</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta name="description" content="A little structure for your work. A little movement for your breaks. Meet Focus - Timer, the Mac menu-bar focus timer with optional movement breaks and no subscription.">
+  <meta name="theme-color" content="#173857">
+  <meta property="og:title" content="Focus - Timer · Make room to move.">
+  <meta property="og:description" content="Focused work. A little movement. Back to your day. Try the interactive preview of a calmer work-from-home routine.">
+  <meta property="og:type" content="website">
+  <title>Focus - Timer · Focus. Pause. Move.</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=20261122-launch-1">
+  <link rel="stylesheet" href="landing.css?v=20261122-launch-1">
+  <link rel="stylesheet" href="native-demo.css?v=20261122-launch-1">
+  <script src="demo.js?v=20261122-launch-1" defer></script>
 </head>
-<body>
+<body class="landing">
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-timer" viewBox="0 0 24 24"><path d="M9 2h6M12 2v3m6 1 1.5-1.5M12 9v5l3 2"/><circle cx="12" cy="14" r="8"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path d="m9 5 10 7-10 7Z"/></symbol>
+    <symbol id="icon-move" viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m7 21 3-7 4 2 2 5M4 12l5-5 4 3 6 1M10 14l3-4 3-4"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="icon-mac" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+    <symbol id="icon-replay" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></symbol>
+  </svg>
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <a class="brand" href="./">Focus - Timer</a>
-    <nav aria-label="Main navigation"><a href="support/">Support</a><a href="privacy/">Privacy</a></nav>
+  <header class="landing-header wrap">
+    <a class="wordmark" href="./" aria-label="Focus - Timer home"><img class="brand-icon" src="assets/focus-timer.svg" alt="" width="40" height="40">Focus <span class="wordmark-light">— Timer</span></a>
+    <nav aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#free-and-full">Free &amp; Full</a><a class="nav-download" href="https://apps.apple.com/app/id6819719002">Get it for Mac <span aria-hidden="true">↗</span></a></nav>
   </header>
-  <main id="main">
-    <p class="eyebrow">For macOS 13 and later</p>
-    <h1>A little space to focus.</h1>
-    <p class="lead">Focus - Timer lives in your Mac’s menu bar. Set a focus session, take a mindful break, and build a rhythm that works for you.</p>
-    <section aria-labelledby="help-heading">
-      <h2 id="help-heading">Here to help</h2>
-      <p>Basic focus sessions are free. An optional one-time Full Version purchase unlocks advanced features. There is no subscription.</p>
-      <div class="cards">
-        <a class="card" href="support/"><h3>Support</h3><p>Get started, restore a purchase, or troubleshoot permissions.</p></a>
-        <a class="card" href="privacy/"><h3>Privacy policy</h3><p>Learn about local storage, optional integrations, and purchases.</p></a>
+  <main id="main" class="landing-main">
+    <section class="hero wrap" aria-labelledby="hero-heading">
+      <p class="overline"><span class="status-dot" aria-hidden="true"></span>A little balance for your work-from-home day</p>
+      <h1 id="hero-heading">Find your focus.<br>Make room <em>to move.</em></h1>
+      <p class="hero-description">Your next good workday isn’t all work. Pair focused sessions with optional movement breaks, right from your Mac’s menu bar.</p>
+      <div class="hero-actions"><a class="button button-dark" href="#interactive-demo" data-try-demo><svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg>Try a little workday</a><a class="button button-outline" href="https://apps.apple.com/app/id6819719002"><svg class="icon" aria-hidden="true"><use href="#icon-mac"/></svg>Download free for Mac</a></div>
+      <p class="hero-details">macOS 13+ <span aria-hidden="true">·</span> No account needed <span aria-hidden="true">·</span> No subscription</p>
+    </section>
+
+    <section id="interactive-demo" class="demo-section wrap" aria-labelledby="demo-heading">
+      <div class="demo-caption"><h2 id="demo-heading"><span class="live-dot" aria-hidden="true"></span>Your next workday, in miniature.</h2><span>Interactive preview <span aria-hidden="true">/</span> about 30 seconds</span></div>
+      <div id="workday-demo" class="workday-demo" data-state="idle" hidden>
+        <div class="desktop">
+          <div class="wallpaper" aria-hidden="true"><div class="sun"></div><div class="hill hill-back"></div><div class="hill hill-middle"></div><div class="hill hill-front"></div></div>
+          <div class="desktop-menubar">
+            <div class="menubar-left" aria-hidden="true"><svg class="icon desktop-mark"><use href="#icon-mac"/></svg><strong>My workday</strong><span>File</span><span>Edit</span><span>View</span></div>
+            <div class="menubar-right"><button id="menu-timer" class="menu-timer" aria-label="Open Focus - Timer menu" aria-expanded="false" aria-controls="timer-menu"><img id="menu-state-icon" src="assets/menu-focus.png" alt="" width="18" height="18"><span id="menu-countdown" hidden>25:00</span></button><span class="menubar-clock" aria-hidden="true">Mon 9:41</span></div>
+          </div>
+          <div class="document-window" aria-hidden="true">
+            <div class="window-chrome"><span class="traffic-lights"><i></i><i></i><i></i></span><span>A little headspace</span><span></span></div>
+            <div class="document-content"><span class="document-date">MONDAY, AT HOME</span><h3>One thing<br>at a time.</h3><p>A little focus.<br>A proper pause.<br>Room for yourself.</p><div class="document-rule"></div><span id="focus-task" class="document-note">The rest can wait a moment.</span></div>
+          </div>
+          <div id="idle-hint" class="desktop-hint"><span class="hint-arrow" aria-hidden="true">↗</span><span class="tiny-label">SMALL ICON. A LITTLE MORE BALANCE.</span><h3>Your workday starts here.</h3><p>Click the timer in the menu bar.<br>Let’s make a little room for you.</p></div>
+          <div id="timer-menu" class="native-menu" aria-label="Focus - Timer menu preview" hidden>
+            <button id="open-session" class="native-menu-item">Start Focus Session</button>
+            <span class="native-menu-item" aria-disabled="true">Reset Focus Session</span>
+            <span class="native-menu-item" aria-disabled="true">Force Completion</span>
+            <span class="native-menu-item" aria-disabled="true">Movement Break…</span>
+            <hr>
+            <span class="native-menu-item" aria-disabled="true">External Interrupt</span>
+            <span class="native-menu-item" aria-disabled="true">Internal Interrupt</span>
+            <span class="native-menu-item" aria-disabled="true">Resume</span>
+            <hr>
+            <span class="native-menu-item native-reference">Settings…</span>
+            <span class="native-menu-item native-reference">Focus Session Stats</span>
+            <span class="native-menu-item native-reference">Focus Session Quick Stats</span>
+            <span class="native-menu-item native-reference">Mute all Sounds</span>
+            <hr>
+            <span class="native-menu-item native-reference">About</span>
+            <span class="native-menu-item native-reference">Help</span>
+            <span class="native-menu-item native-reference">Quit</span>
+          </div>
+          <section id="session-panel" class="native-window native-session" aria-labelledby="session-heading" hidden>
+            <div class="native-titlebar"><span class="native-window-controls" aria-hidden="true"><i></i><i></i><i></i></span><h3 id="session-heading">Focus Session Name</h3></div>
+            <form id="session-form">
+              <div class="native-session-fields">
+                <label for="session-name">Insert Focus Session Description:</label><label for="session-duration">Duration</label>
+                <div class="native-combobox"><input id="session-name" name="session-name" value="Write the project proposal" maxlength="64" autocomplete="off"><span aria-hidden="true">⌄</span></div>
+                <div class="native-combobox native-duration-combobox"><input id="session-duration" name="duration" type="number" value="25" min="1" max="600" required aria-description="Duration in minutes"><span aria-hidden="true">⌄</span></div>
+              </div>
+              <div class="native-movement-setting">
+                <label class="native-toggle-label"><strong>Movement breaks</strong><input id="movement-enabled" type="checkbox" role="switch" checked><span class="native-switch" aria-hidden="true"></span></label>
+                <div id="movement-rotation"><p>One optional exercise per break, rotating through your selections.</p><strong class="rotation-label">Rotation order</strong><ol><li data-rotation-target="desk" class="is-next"><span class="rotation-next-marker" aria-hidden="true">→</span>1. Desk Breaks</li><li data-rotation-target="yoga"><span class="rotation-next-marker" aria-hidden="true">→</span>2. Yoga</li></ol><button class="native-button" type="button" disabled title="Exercise selection is not interactive in this short website tour.">Choose exercises…</button></div>
+                <p id="movement-off-message" hidden>Turn on to get an optional exercise during each break.</p>
+              </div>
+              <div class="native-session-actions"><button id="cancel-session" class="native-button" type="button">Cancel</button><button class="native-button native-default" type="submit">OK</button></div>
+            </form>
+          </section>
+          <aside id="focus-panel" class="native-notification" aria-label="Example macOS notification" hidden>
+            <button id="dismiss-notification" class="notification-close" type="button" aria-label="Dismiss example notification"><span aria-hidden="true">×</span></button>
+            <img src="assets/focus-timer.svg" alt="" width="32" height="32">
+            <div class="notification-content"><strong>Focus session started</strong><p>Your focus session has started.</p></div>
+            <div class="notification-demo-actions"><span class="notification-demo-label">Website demo only</span><div class="notification-skip-control"><button id="notification-skip" type="button" aria-describedby="demo-skip-note">Skip ahead to your break <span aria-hidden="true">→</span></button><button id="notification-note-highlight" type="button" class="notification-footnote" aria-label="Highlight the demo-only shortcut explanation" aria-controls="demo-skip-note">*</button></div></div>
+          </aside>
+          <section id="movement-panel" class="native-window native-movement" aria-labelledby="movement-window-heading" hidden>
+            <div class="native-titlebar"><span class="native-window-controls"><button id="close-movement" type="button" aria-label="Close movement window"></button><i aria-hidden="true"></i><i aria-hidden="true"></i></span><h3 id="movement-window-heading">Movement Break</h3></div>
+            <div class="native-break-header"><strong><svg class="icon" aria-hidden="true"><use href="#icon-move"/></svg><span id="movement-target-name">Desk Breaks</span></strong><span>Break remaining: <span id="break-remaining">5:00</span></span></div>
+            <div id="movement-scroll" class="native-movement-scroll" role="region" aria-label="Movement details" tabindex="0">
+              <h3 id="movement-heading" tabindex="-1">Seated shoulder rolls</h3>
+              <p id="movement-category" class="native-secondary">Mobility · Shoulders, Back</p>
+              <span id="movement-difficulty" class="native-difficulty">Beginner</span>
+              <p id="movement-reason" class="native-secondary">Small seated shoulder movement without overhead reach or loading.</p>
+              <div class="native-target">
+                <strong id="target-summary">Your target: 2 sets of 8 reps</strong>
+                <p id="target-rest">Rest at least 30 seconds between sets.</p>
+                <p id="target-fit-note" class="native-secondary" hidden></p>
+                <p id="target-estimate" class="native-secondary">Estimated total: ~1 min 44 sec, including rest.</p>
+                <details id="target-editor"><summary>Edit target</summary><div class="native-target-fields"><label id="target-sets-label" for="target-sets">Sets</label><input id="target-sets" type="number" min="1" max="10" value="2" required><label id="target-amount-label" for="target-amount">Repetitions per set</label><div><input id="target-amount" type="number" min="1" max="999" value="8" required><span id="target-amount-unit">reps</span></div><label id="target-rest-label" for="target-rest-seconds">Rest between sets</label><div><input id="target-rest-seconds" type="number" min="20" max="600" value="30" required><span> seconds</span></div><button id="reset-target" class="native-button" type="button">Use level defaults</button></div></details>
+                <p class="native-caption">Optional targets. Estimates are approximate—don’t speed up to fit them. Stop when the break ends or before your form changes.</p>
+              </div>
+              <div class="native-media">
+                <svg id="movement-illustration" class="movement-illustration" viewBox="0 0 260 250" role="img" aria-labelledby="illustration-title"><title id="illustration-title">Illustration of a seated person with relaxed arms</title><ellipse cx="134" cy="224" rx="78" ry="9" fill="#d7dcd0"/>
+                  <g id="seated-figure" data-movement-figure><path d="M144 123h40v57h-49m45-3 10 46m-53-46-9 46" fill="none" stroke="#65705e" stroke-width="6" stroke-linecap="round"/><path d="m123 147-23 34-8 36m46-67-8 34 5 33" fill="none" stroke="#343d37" stroke-width="18" stroke-linecap="round"/><path d="m89 218-12 4h21m37-4 12 4h-17" fill="none" stroke="#faf8f4" stroke-width="8" stroke-linecap="round"/><g class="shoulders"><path d="M119 80q19-8 33 8l7 59q-15 13-43 0Z" fill="#d97557"/><path d="m121 87-18 24 5 28m40-49 18 24-10 25" fill="none" stroke="#d97557" stroke-width="13" stroke-linecap="round"/><path d="m108 139 4 7m44-7-4 7" stroke="#ad795f" stroke-width="9" stroke-linecap="round"/></g><path d="M135 70v13" stroke="#ad795f" stroke-width="11"/><ellipse cx="134" cy="57" rx="17" ry="21" fill="#b58065"/><path d="M117 57q-7-32 19-28 25 3 15 29l-7-15-24 4Z" fill="#343d37"/></g>
+                  <g id="standing-figure" data-movement-figure hidden><g class="calf-raise"><path d="m119 143-5 71m31-71 5 71" stroke="#343d37" stroke-width="17" stroke-linecap="round"/><path d="m110 218-12 4h21m33-4 12 4h-17" fill="none" stroke="#faf8f4" stroke-width="8" stroke-linecap="round"/><path d="M116 76q16-8 32 0l8 69q-22 13-48 0Z" fill="#d97557"/><path d="m115 83-14 32-3 30m49-62 14 32 3 30" fill="none" stroke="#d97557" stroke-width="12" stroke-linecap="round"/><path d="M132 65v15" stroke="#ad795f" stroke-width="10"/><ellipse cx="132" cy="50" rx="16" ry="20" fill="#b58065"/><path d="M116 49q-5-29 18-26 22 2 14 28l-6-14-23 4Z" fill="#343d37"/></g></g>
+                  <g id="cat-cow-figure" data-movement-figure hidden><rect x="19" y="216" width="222" height="11" rx="5" fill="#c4e1f2"/><path d="m80 121-3 78-34 12m48-86 6 71-35 15" fill="none" stroke="var(--brand-navy)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="m151 125 6 80m6-82 15 82" fill="none" stroke="var(--brand-blue)" stroke-width="13" stroke-linecap="round"/><path class="cat-cow-back" d="M80 119q38-16 79 2" fill="none" stroke="var(--brand-blue)" stroke-width="25" stroke-linecap="round"/><path d="m160 118 16-9" stroke="#ad795f" stroke-width="11"/><ellipse cx="185" cy="103" rx="17" ry="20" fill="#b58065"/><path d="M168 104q-7-29 17-26 21 3 17 25l-11-12-20 3Z" fill="var(--brand-navy)"/><path d="m157 208 14 5m8-5 14 5" stroke="#ad795f" stroke-width="8" stroke-linecap="round"/></g>
+                  <g id="chair-pose-figure" data-movement-figure hidden><rect x="53" y="217" width="156" height="10" rx="5" fill="#c4e1f2"/><g class="yoga-hold"><path d="m125 147-22 29 11 34m31-62-12 28 17 34" fill="none" stroke="var(--brand-navy)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><path d="m111 215-12 4h21m29-4 13 4h-20" fill="none" stroke="#faf8f4" stroke-width="8" stroke-linecap="round"/><path d="M137 82q14-6 25 7l-11 59q-20 8-36-4Z" fill="var(--brand-blue)"/><path d="m139 90-23-30-5-37m45 67 18-29 4-38" fill="none" stroke="var(--brand-blue)" stroke-width="12" stroke-linecap="round"/><path d="m111 22-1-7m68 7 1-7m-31 54-3 12" stroke="#ad795f" stroke-width="9" stroke-linecap="round"/><ellipse cx="149" cy="57" rx="16" ry="20" fill="#b58065"/><path d="M133 57q-6-29 18-26 22 3 14 28l-7-15-21 4Z" fill="var(--brand-navy)"/></g></g>
+                </svg>
+                <span class="native-media-label">Website illustration · the Mac app uses video</span>
+              </div>
+              <p id="movement-description">Take a seated movement break with a small, comfortable shoulder roll.</p>
+              <p id="movement-setup" class="native-secondary">Stable chair, arms relaxed.</p>
+              <h4>Easier option</h4><p id="movement-easier">Make a small shoulder circle without a large shrug.</p>
+              <p id="movement-caution" class="native-secondary">Do not force the shoulders upward or continue through neck pain.</p>
+              <p class="native-caption">Stop if you feel pain, dizziness, numbness, or unusual discomfort.</p>
+            </div>
+            <div class="native-movement-actions"><button id="another-movement" class="native-button" type="button">Another suggestion</button><button id="next-target" class="native-button" type="button">Next target</button><button id="dismiss-movement" class="native-button" type="button">Dismiss</button></div>
+          </section>
+          <div id="complete-panel" class="complete-panel app-surface" hidden><span class="complete-icon" aria-hidden="true"><svg class="icon"><use href="#icon-check"/></svg></span><p class="tiny-label">END OF WEBSITE TOUR</p><h3>Focus. Pause. Move.<br>Make it your own.</h3><p>That’s the idea. A little structure for your work, and a little room for you.</p><a id="demo-download" class="button button-dark" href="https://apps.apple.com/app/id6819719002">Download free for Mac <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></a><button id="replay-demo" class="text-button">Try the demo again</button></div>
+          <span class="desktop-watermark" aria-hidden="true">A little focus. A little balance.</span>
+        </div>
+        <div class="demo-toolbar"><ol class="demo-steps" aria-label="Demo progress"><li data-step="1" aria-current="step"><span>01</span>Find your timer</li><li data-step="2"><span>02</span>Find your focus</li><li data-step="3"><span>03</span>Make a little move</li></ol><button id="reset-demo" class="reset-demo" aria-label="Restart interactive demo"><svg class="icon" aria-hidden="true"><use href="#icon-replay"/></svg></button></div>
+        <div class="demo-guide"><div id="demo-skip-note" class="demo-guide-copy" tabindex="-1"><p id="demo-instruction" role="status" aria-live="polite" aria-atomic="true">Start with the little timer in the menu bar.</p></div><div class="demo-guide-actions"><button id="demo-next" class="text-button">Open the timer <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button></div></div>
+      </div>
+      <noscript><div class="static-demo"><h3>Your workday, with room to move.</h3><ol><li>Open Focus - Timer from your Mac’s menu bar.</li><li>Name your focus session and choose its duration.</li><li>When it’s break time, explore an optional movement suggestion.</li></ol><p>The interactive preview needs JavaScript. The app does not run in your browser.</p></div></noscript>
+      <p class="demo-disclaimer">Interactive preview of Focus - Timer 1.1. App windows recreate the macOS dark appearance; other menu commands and exercise selection are shown for reference. Movement media is illustrated and descriptions are shortened. The starred notification shortcut and controls below the desktop are website-only. Nothing is installed or saved.</p>
+    </section>
+
+    <section id="how-it-works" class="rhythm-section wrap" aria-labelledby="rhythm-heading">
+      <div class="section-intro"><p class="overline">LESS ALL-OR-NOTHING. MORE LITTLE-BY-LITTLE.</p><h2 id="rhythm-heading">A workday with<br>a little more give.</h2><p>You don’t need a whole new routine.<br>Just a little space between the things you do.</p></div>
+      <div class="benefit-grid"><article class="benefit"><span class="benefit-icon blue-deep"><svg class="icon" aria-hidden="true"><use href="#icon-timer"/></svg></span><span class="benefit-number">01 / FOCUS</span><h3>One thing at a time.</h3><p>Name your session, choose your duration, and get into it. Your countdown stays in the menu bar, out of your way.</p></article><article class="benefit"><span class="benefit-icon blue-mid"><svg class="icon" aria-hidden="true"><use href="#icon-move"/></svg></span><span class="benefit-number">02 / PAUSE &amp; MOVE</span><h3>A break that’s yours.</h3><p>Explore Desk Breaks, Yoga or Exercises. Get one optional suggestion, choose another, or skip it. No pressure to turn every pause into a workout.</p></article><article class="benefit"><span class="benefit-icon blue-light"><svg class="icon" aria-hidden="true"><use href="#icon-mac"/></svg></span><span class="benefit-number">03 / YOUR RHYTHM</span><h3>Small tool. Your rules.</h3><p>Keep it simple with unlimited free focus sessions. Turn movement breaks on when you want them, and off when you don’t.</p></article></div>
+    </section>
+
+    <section id="free-and-full" class="pricing-section" aria-labelledby="pricing-heading">
+      <div class="wrap">
+        <div class="pricing-heading"><div><p class="overline">START SMALL. STAY IF IT FITS.</p><h2 id="pricing-heading">Free to find your rhythm.<br>No subscription. Ever.</h2></div><p>Use the everyday essentials for free.<br>Unlock more with a single purchase.</p></div>
+        <div class="pricing-grid">
+          <article class="price-card"><div class="price-top"><h3>Everyday focus</h3><span>Free</span></div><p>A little structure. Plenty of room to start.</p><ul><li>Unlimited, customizable focus sessions</li><li>Short breaks and a menu-bar countdown</li><li>36 movements, with offline video in the app</li><li>No app account required</li></ul><a class="button button-dark" href="https://apps.apple.com/app/id6819719002">Get started for free <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></a></article>
+          <article class="price-card price-card-full"><div class="price-top"><h3>A little more possibility</h3><span>Full Version</span></div><p>One optional purchase. Yours to restore.</p><ul><li>36 additional movements: 72 in total</li><li>Focus history, statistics and export</li><li>Calendar publishing and keyboard shortcuts</li><li>Long breaks and advanced timer controls</li></ul><p class="price-note">See your local one-time price in the app.<br>Already own Full Version? The extra movements are included.</p></article>
+        </div>
+        <p class="catalog-note"><strong>72 movements is just the beginning.</strong> More movements are planned for future updates.</p>
+        <p class="release-note">Movement Breaks are available in version 1.1. Choose from 72 movements, including 36 Free choices. Requires macOS 13 or later.</p>
       </div>
     </section>
-    <section aria-labelledby="contact-heading">
-      <h2 id="contact-heading">Get in touch</h2>
-      <p>Email <a href="mailto:focustimer.support@proton.me">focustimer.support@proton.me</a> for support or privacy enquiries.</p>
+
+    <section class="faq-section wrap" aria-labelledby="faq-heading">
+      <div><p class="overline">A FEW GOOD QUESTIONS</p><h2 id="faq-heading">Before you settle in.</h2><p>Something else on your mind?<br><a href="support/">We’re here to help <span aria-hidden="true">↗</span></a></p></div>
+      <div class="faq-list">
+        <details><summary>Do I have to exercise during every break?</summary><p>Not at all. Movement Breaks are optional. You can skip a suggestion, choose another or turn the feature off without changing your focus timer. There’s no workout completion requirement.</p></details>
+        <details><summary>Do I need equipment or a lot of space?</summary><p>It depends on the movement. The catalog includes desk-friendly choices as well as exercises that need space, equipment or stable supports. Check each movement’s setup notes and choose only what suits you.</p></details>
+        <details><summary>Is this a browser app or a Mac app?</summary><p>The interactive preview runs in your browser, but Focus - Timer is a native Mac app. It requires macOS 13 or later and lives in the menu bar. There is no iPhone, Windows or browser version.</p></details>
+        <details><summary>What’s free, and is there a subscription?</summary><p>Basic focus sessions have no daily limit. Version 1.1 adds 36 free movements. The optional Full Version is a one-time purchase that adds 36 more movements and advanced focus tools. There is no subscription.</p></details>
+        <details><summary>Will more movements be added?</summary><p>Yes. Version 1.1 starts with 72 movements in total: 36 Free and 36 additional movements in Full Version. That’s a starting collection, not a final limit. We plan to add more movements in future updates; there’s no fixed release schedule yet.</p></details>
+        <details><summary>Does the website save what I type in the demo?</summary><p>No. The demo keeps your example session in this page’s memory only. It does not send it to a server or save it between visits. This page uses no third-party analytics, cookies or external fonts. Read our <a href="privacy/">privacy policy</a> for the Mac app’s data practices.</p></details>
+      </div>
     </section>
+
+    <section class="closing-section wrap" aria-labelledby="closing-heading"><img class="brand-icon" src="assets/focus-timer.svg" alt="Focus - Timer" width="64" height="64"><p class="overline">YOUR WORK MATTERS. SO DO YOUR BREAKS.</p><h2 id="closing-heading">A little focus.<br>A little more <em>you.</em></h2><a class="button button-dark" href="https://apps.apple.com/app/id6819719002">Download free for Mac <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></a><p class="hero-details">Made for your Mac. And the person sitting in front of it.</p></section>
   </main>
-  <footer>© 2026 Enric Bisbe Gil · <a href="support/">Support</a> · <a href="privacy/">Privacy</a></footer>
+  <footer class="landing-footer wrap"><a class="wordmark" href="./"><img class="brand-icon" src="assets/focus-timer.svg" alt="" width="32" height="32">Focus <span class="wordmark-light">— Timer</span></a><span>© 2026 Enric Bisbe Gil</span><nav aria-label="Footer"><a href="support/">Support</a><a href="privacy/">Privacy</a><a href="mailto:focustimer.support@proton.me">Say hello <span aria-hidden="true">↗</span></a></nav></footer>
 </body>
 </html>
