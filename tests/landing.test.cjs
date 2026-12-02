@@ -29,7 +29,24 @@ before(async () => {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   baseURL = `http://127.0.0.1:${server.address().port}`;
   const engines = { chromium, webkit, firefox };
-  browser = await (engines[process.env.BROWSER || "chromium"]).launch();
+  const engineBrowser = await (engines[process.env.BROWSER || "chromium"]).launch();
+  // Every test context intercepts automatic analytics, including non-analytics
+  // UI tests. Tests may override the route, but never pollute the real project.
+  browser = {
+    async newContext(options = {}) {
+      const context = await engineBrowser.newContext(options);
+      await mockAnalytics(context);
+      return context;
+    },
+    async newPage(options = {}) {
+      const context = await this.newContext(options);
+      const page = await context.newPage();
+      const close = page.close.bind(page);
+      page.close = async () => { await close(); await context.close(); };
+      return page;
+    },
+    close: () => engineBrowser.close(),
+  };
 });
 
 after(async () => {
@@ -507,7 +524,7 @@ test("website resources are local; demo data is not persisted", async () => {
   assert.equal(await page.locator("#session-name").inputValue(), "Write the project proposal");
   assert.deepEqual(await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length })), { local: 0, session: 0 });
   assert.deepEqual(await page.context().cookies(), []);
-  assert.deepEqual(external, []);
+  assert.ok(external.every((url) => url.startsWith("https://eu.i.posthog.com/")), "Only the explicit analytics endpoint is external");
   await page.close();
 });
 
@@ -525,33 +542,23 @@ async function mockAnalytics(target) {
   return events;
 }
 
-test("analytics send nothing before consent or after decline; choice is remembered", async () => {
+test("analytics count page loads automatically without a consent banner", async () => {
   const page = await browser.newPage();
   const events = await mockAnalytics(page);
   await page.goto(baseURL);
-  for (let step = 0; step < 4; step++) await page.locator("#demo-next").click();
-  assert.deepEqual(events, []);
-  assert.equal(await page.locator("#analytics-preferences").isVisible(), true);
-  await page.getByRole("button", { name: "Decline analytics", exact: true }).click();
-  await page.reload();
-  assert.equal(await page.locator("#analytics-preferences").isVisible(), false);
-  for (let step = 0; step < 4; step++) await page.locator("#demo-next").click();
-  assert.deepEqual(events, []);
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("focus-timer-analytics-consent-v1")).choice), "denied");
-  await page.getByRole("button", { name: "Analytics settings", exact: true }).click();
-  assert.match(await page.locator("#analytics-choice").textContent(), /declined/);
+  assert.deepEqual(events.map((event) => event.event), ["$pageview"]);
+  assert.equal(await page.locator("#analytics-preferences, #analytics-allow, #analytics-decline").count(), 0);
+  assert.equal(await page.locator("[data-analytics-toggle]").textContent(), "Turn off website analytics");
+  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), []);
+  await page.locator("#demo-next").click();
+  assert.deepEqual(events.map((event) => event.event), ["$pageview", "website_demo_started"]);
   await page.close();
 });
 
-test("consented events have an explicit schema, no demo text, no raw URLs and no backfill", async () => {
+test("automatic demo funnel has an explicit schema and excludes all demo text and raw URLs", async () => {
   const page = await browser.newPage();
   const events = await mockAnalytics(page);
   await page.goto(`${baseURL}/?utm_source=reddit&utm_medium=social&utm_campaign=movement-breaks&utm_term=private-search&email=secret@example.com#private-fragment`);
-  for (let step = 0; step < 4; step++) await page.locator("#demo-next").click();
-  assert.deepEqual(events, []);
-  await page.getByRole("button", { name: "Allow analytics", exact: true }).click();
-  await page.waitForFunction(() => document.getElementById("analytics-preferences").hidden);
-  await page.locator("#reset-demo").click();
   for (let step = 0; step < 2; step++) await page.locator("#demo-next").click();
   await page.locator("#session-name").fill("Private customer contract");
   for (let step = 0; step < 3; step++) await page.locator("#demo-next").click();
@@ -560,28 +567,31 @@ test("consented events have an explicit schema, no demo text, no raw URLs and no
   await page.locator("#demo-download").click();
   await page.locator("#demo-download").click();
   await page.waitForFunction(() => true);
-  assert.deepEqual(events.map((event) => event.event), ["$pageview", "website_demo_started", "website_demo_movement_viewed", "website_app_store_clicked"]);
+  assert.deepEqual(events.map((event) => event.event), ["$pageview", "website_demo_started",
+    "website_demo_setup_viewed", "website_demo_focus_started", "website_demo_break_reached",
+    "website_demo_movement_viewed", "website_demo_completed", "website_app_store_clicked"]);
   assert.equal(new Set(events.map((event) => event.distinct_id)).size, 1);
   assert.match(events[0].distinct_id, /^[0-9a-f-]{36}$/);
   for (const event of events) {
-    assert.deepEqual(Object.keys(event).sort(), ["api_key", "distinct_id", "event", "properties"]);
+    assert.deepEqual(Object.keys(event).sort(), ["api_key", "distinct_id", "event", "properties", "timestamp"]);
+    assert.ok(Number.isFinite(Date.parse(event.timestamp)));
     assert.deepEqual(event.properties, {
       $process_person_profile: false, $geoip_disable: true, $ip: null,
       $current_url: "https://ebisbe.github.io/focus-timer-site/",
-      page: "home", environment: "preview", referral_source: "direct",
+      page: "home", analytics_version: "automatic-v2", environment: "preview", referral_source: "direct",
       utm_source: "reddit", utm_medium: "social", utm_campaign: "movement-breaks",
     });
     assert.doesNotMatch(JSON.stringify(event), /Private customer|private-search|secret@example|private-fragment|session-name|target-sets/);
   }
   const storage = await page.evaluate(() => ({ keys: Object.keys(localStorage), session: sessionStorage.length }));
-  assert.deepEqual(storage, { keys: ["focus-timer-analytics-consent-v1"], session: 0 });
+  assert.deepEqual(storage, { keys: [], session: 0 });
   assert.deepEqual(await page.context().cookies(), []);
-  // A returning browser retains consent, not a visitor identifier.
+  // Reload starts a new page load, never a returning-person identifier.
   const firstID = events[0].distinct_id;
   await page.reload();
   await page.locator("#workday-demo:not([hidden])").waitFor();
-  assert.equal(events.length, 5);
-  assert.notEqual(events[4].distinct_id, firstID);
+  assert.equal(events.length, 9);
+  assert.notEqual(events[8].distinct_id, firstID);
   await page.close();
 });
 
@@ -589,7 +599,6 @@ test("unknown campaign values and private referrers are reduced to categories", 
   const page = await browser.newPage();
   const events = await mockAnalytics(page);
   await page.goto(`${baseURL}/?utm_source=person@example.com&utm_medium=secret&utm_campaign=contract`, { referer: "https://private-workspace.example.com/private?q=secret" });
-  await page.getByRole("button", { name: "Allow analytics", exact: true }).click();
   await page.locator("#demo-next").click();
   assert.equal(events.length, 2);
   assert.equal(events[0].properties.utm_source, "other");
@@ -600,40 +609,37 @@ test("unknown campaign values and private referrers are reduced to categories", 
   await page.close();
 });
 
-test("withdrawal stops future events and re-enabling starts a fresh page identifier", async () => {
+test("footer opt-out stops events, persists, and re-enabling starts a fresh ID without backfill", async () => {
   const page = await browser.newPage();
   const events = await mockAnalytics(page);
   await page.goto(baseURL);
-  await page.getByRole("button", { name: "Allow analytics", exact: true }).click();
-  await page.getByRole("button", { name: "Analytics settings", exact: true }).click();
-  await page.getByRole("button", { name: "Decline analytics", exact: true }).click();
+  await page.getByRole("button", { name: "Turn off website analytics", exact: true }).click();
   for (let step = 0; step < 4; step++) await page.locator("#demo-next").click();
   assert.deepEqual(events.map((event) => event.event), ["$pageview"]);
-  await page.getByRole("button", { name: "Analytics settings", exact: true }).click();
-  await page.getByRole("button", { name: "Allow analytics", exact: true }).click();
-  await page.locator("#demo-next").click();
+  await page.reload();
+  assert.equal(await page.locator("[data-analytics-toggle]").textContent(), "Turn on website analytics");
+  assert.deepEqual(events.map((event) => event.event), ["$pageview"]);
+  await page.getByRole("button", { name: "Turn on website analytics", exact: true }).click();
   assert.deepEqual(events.map((event) => event.event), ["$pageview", "$pageview"]);
   assert.notEqual(events[0].distinct_id, events[1].distinct_id);
   await page.close();
 });
 
-test("withdrawal in another tab also stops capture in an already-open page", async () => {
+test("opt-out in another tab stops capture in an already-open page", async () => {
   const context = await browser.newContext();
   const events = await mockAnalytics(context);
   const first = await context.newPage();
   await first.goto(baseURL);
-  await first.getByRole("button", { name: "Allow analytics", exact: true }).click();
   const second = await context.newPage();
   await second.goto(baseURL);
-  await second.getByRole("button", { name: "Analytics settings", exact: true }).click();
-  await second.getByRole("button", { name: "Decline analytics", exact: true }).click();
-  await first.waitForFunction(() => document.getElementById("analytics-status").textContent.includes("declined"));
+  await second.getByRole("button", { name: "Turn off website analytics", exact: true }).click();
+  await first.waitForFunction(() => document.getElementById("analytics-status").textContent.includes("off"));
   for (let step = 0; step < 4; step++) await first.locator("#demo-next").click();
   assert.deepEqual(events.map((event) => event.event), ["$pageview", "$pageview"]);
   await context.close();
 });
 
-test("withdrawal aborts an in-flight capture and does not queue it for retry", async () => {
+test("opt-out aborts an in-flight capture and does not queue it for retry", async () => {
   const page = await browser.newPage();
   let attempts = 0;
   await page.addInitScript(() => {
@@ -652,12 +658,10 @@ test("withdrawal aborts an in-flight capture and does not queue it for retry", a
     attempts++;
     // Intentionally leave the POST pending until withdrawal aborts the fetch.
   });
-  await page.goto(baseURL);
   const sent = page.waitForRequest((request) => request.url().startsWith("https://eu.i.posthog.com/") && request.method() === "POST");
-  await page.getByRole("button", { name: "Allow analytics", exact: true }).click();
+  await page.goto(baseURL);
   await sent;
-  await page.getByRole("button", { name: "Analytics settings", exact: true }).click();
-  await page.getByRole("button", { name: "Decline analytics", exact: true }).click();
+  await page.getByRole("button", { name: "Turn off website analytics", exact: true }).click();
   // Engines differ in whether an intercepted keepalive request emits requestfailed.
   // Verify the actual AbortSignal rather than relying on Playwright's transport event.
   assert.deepEqual(await page.evaluate(() => window.captureSignals.map((signal) => signal.aborted)), [true]);
@@ -666,26 +670,29 @@ test("withdrawal aborts an in-flight capture and does not queue it for retry", a
   await page.close();
 });
 
-test("expired consent asks again, and the privacy link opens preferences for returning visitors", async () => {
+test("previous explicit declines are respected until expiry or an explicit new preference", async () => {
   const page = await browser.newPage();
   const events = await mockAnalytics(page);
+  await page.addInitScript(() => localStorage.setItem("focus-timer-analytics-consent-v1", JSON.stringify({ choice: "denied", expires: Date.now() + 60000 })));
   await page.goto(baseURL);
-  await page.evaluate(() => localStorage.setItem("focus-timer-analytics-consent-v1", JSON.stringify({ choice: "granted", expires: Date.now() - 1000 })));
-  await page.reload();
-  assert.equal(await page.locator("#analytics-preferences").isVisible(), true);
   assert.deepEqual(events, []);
-  await page.getByRole("button", { name: "Decline analytics", exact: true }).click();
-  await page.goto(`${baseURL}/#analytics-preferences`);
-  assert.equal(await page.locator("#analytics-preferences").isVisible(), true);
-  assert.match(await page.locator("#analytics-choice").textContent(), /declined/);
+  await page.getByRole("button", { name: "Turn on website analytics", exact: true }).click();
+  assert.deepEqual(events.map((event) => event.event), ["$pageview"]);
+  await page.reload();
+  assert.deepEqual(events.map((event) => event.event), ["$pageview", "$pageview"]);
   await page.close();
+  const expired = await browser.newPage();
+  const expiredEvents = await mockAnalytics(expired);
+  await expired.addInitScript(() => localStorage.setItem("focus-timer-analytics-consent-v1", JSON.stringify({ choice: "denied", expires: Date.now() - 1000 })));
+  await expired.goto(baseURL);
+  assert.deepEqual(expiredEvents.map((event) => event.event), ["$pageview"]);
+  await expired.close();
 });
 
-test("support and privacy pages never collect events, even with stored consent", async () => {
+test("support and privacy pages never collect events", async () => {
   const page = await browser.newPage();
   const events = await mockAnalytics(page);
   await page.goto(baseURL);
-  await page.getByRole("button", { name: "Allow analytics", exact: true }).click();
   await page.goto(`${baseURL}/support/`);
   await page.goto(`${baseURL}/privacy/`);
   assert.equal(await page.locator("#website-analytics").count(), 1);
@@ -702,12 +709,73 @@ test("blocked storage and failed analytics requests never break the demo", async
   });
   await page.route("https://eu.i.posthog.com/**", (route) => route.abort());
   await page.goto(baseURL);
-  await page.getByRole("button", { name: "Allow analytics", exact: true }).click();
   for (let step = 0; step < 4; step++) await page.locator("#demo-next").click();
   await assertState(page, "movement");
   await page.reload();
-  assert.equal(await page.locator("#analytics-preferences").isVisible(), true);
+  assert.equal(await page.locator("#analytics-preferences").count(), 0);
   assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("browser GPC and Do Not Track signals disable automatic measurement", async () => {
+  for (const property of ["globalPrivacyControl", "doNotTrack"]) {
+    const page = await browser.newPage();
+    const events = await mockAnalytics(page);
+    await page.addInitScript((key) => Object.defineProperty(navigator, key, { get: () => key === "globalPrivacyControl" ? true : "1" }), property);
+    await page.goto(baseURL);
+    for (let step = 0; step < 5; step++) await page.locator("#demo-next").click();
+    assert.deepEqual(events, []);
+    assert.equal(await page.locator("[data-analytics-toggle]").isDisabled(), true);
+    await page.close();
+  }
+});
+
+test("movement-off users reach the main funnel without a false movement-view event", async () => {
+  const page = await browser.newPage();
+  const events = await mockAnalytics(page);
+  await page.goto(baseURL);
+  for (let step = 0; step < 2; step++) await page.locator("#demo-next").click();
+  await page.getByRole("switch", { name: "Movement breaks" }).uncheck();
+  for (let step = 0; step < 3; step++) await page.locator("#demo-next").click();
+  await assertState(page, "complete");
+  assert.deepEqual(events.filter((e) => e.event !== "website_demo_action").map((e) => e.event),
+    ["$pageview", "website_demo_started", "website_demo_setup_viewed", "website_demo_focus_started",
+      "website_demo_break_reached", "website_demo_completed"]);
+  assert.equal(events.find((e) => e.event === "website_demo_action").properties.demo_action, "movement_toggled");
+  await page.close();
+});
+
+test("demo action names are allowlisted and deduplicated without transmitting edited values", async () => {
+  const page = await browser.newPage();
+  const events = await mockAnalytics(page);
+  await page.goto(baseURL);
+  await page.locator(".hero [data-try-demo]").click();
+  for (let step = 0; step < 4; step++) await page.locator("#demo-next").click();
+  await page.locator("#another-movement").click();
+  await page.locator("#another-movement").click();
+  await page.locator("#next-target").click();
+  await page.locator("#target-editor summary").click();
+  await page.locator("#target-amount").fill("127");
+  await page.locator("#reset-target").click();
+  await page.locator("#dismiss-movement").click();
+  await page.locator("#demo-next").click();
+  await page.locator("#replay-demo").click();
+  for (let step = 0; step < 5; step++) await page.locator("#demo-next").click();
+  const actionNames = events.filter((e) => e.event === "website_demo_action").map((e) => e.properties.demo_action);
+  // <details> toggle events are queued by the browser; request arrival order is
+  // not an ordering guarantee for these independent exploration actions.
+  assert.deepEqual(actionNames.sort(), ["try_demo", "another_suggestion", "next_target", "target_editor_opened",
+    "target_changed", "target_reset", "movement_dismissed", "replay"].sort());
+  assert.equal(events.filter((e) => e.event === "website_demo_completed").length, 1);
+  assert.equal(events.filter((e) => e.event === "website_demo_started").length, 1);
+  assert.doesNotMatch(JSON.stringify(events.map((e) => e.properties)), /127|target-amount|floor-cat-cow|Yoga/);
+  const before = events.length;
+  await page.evaluate(() => {
+    for (const detail of [{ state: "unknown" }, { state: "toString" }, { action: "user-secret" }, null]) {
+      window.dispatchEvent(new CustomEvent("focus-website-demo", { detail }));
+    }
+  });
+  assert.equal(events.length, before);
   await page.close();
 });
 

@@ -5,11 +5,11 @@ JavaScript; no build step or production dependencies.
 
 The home page also contains a lightweight interactive product tour
 (`landing.css`, `native-demo.css` and `demo.js`). Demo input stays in memory; it
-loads no external fonts or media. Optional, consent-gated home-page analytics
+loads no external fonts or media. Limited automatic home-page analytics
 are isolated in `analytics.js` (see below). Support and privacy retain their
 separate layout in `styles.css` and send no analytics.
 
-### Optional website analytics
+### Limited website analytics
 
 - PostHog EU project **Focus Timer — Website**, ID **363387**, in the existing
   organization. Use <https://eu.posthog.com/project/363387> for product analytics.
@@ -18,23 +18,40 @@ separate layout in `styles.css` and send no analytics.
   remote scripts, automatic capture, replay, feature flags or person identification.
   Its public write-only project token is expected in client source. Never add a
   personal/secret API key.
-- No request reaches PostHog until the visitor explicitly allows analytics.
-  Allow/decline have equal controls. The footer's **Analytics settings** button
-  and the privacy page's home-page link allow changing the choice.
-- Only the choice/expiry are stored, under `focus-timer-analytics-consent-v1`
-  in local storage, for 180 days. There are no analytics cookies or persistent
-  visitor IDs. If storage is blocked, consent lasts only for the current page.
+- New visitors are measured automatically without a banner. The footer's
+  **Turn off website analytics** control stops collection and can re-enable it.
+  Global Privacy Control / Do Not Track disable collection and cannot be bypassed
+  by that control. A still-valid decline from the old consent banner is respected
+  unless the visitor explicitly turns analytics on.
+- Only an explicit on/off choice is stored, under
+  `focus-timer-analytics-opt-out-v1`. No storage is written for a fresh default
+  visit. Old `focus-timer-analytics-consent-v1` values are read only for migration.
+  No analytics cookies or persistent visitor IDs; blocked storage means the
+  footer preference lasts only for this page.
 - Events use one random in-memory ID per page load, never linked to app installs.
-  Each event is counted at most once per page load while consent stays active.
-  Decline clears that ID, aborts pending fetches where possible and stops future
+  Each milestone and action type is counted at most once per page load.
+  Opt-out clears that ID, aborts pending fetches where possible and stops future
   events, including in other open tabs. Delivered events cannot be recalled.
   There is no backfill, queue or retry.
-- Event allowlist: `$pageview`, `website_demo_started` (timer menu opened),
-  `website_demo_movement_viewed` (suggestion panel reached),
-  `website_app_store_clicked` (download link clicked, **not** an installation).
-  A demo milestone is not evidence of real app use or exercise completion.
+- Ordered main funnel:
+  `$pageview` → `website_demo_started` (timer menu opened) →
+  `website_demo_setup_viewed` → `website_demo_focus_started` →
+  `website_demo_break_reached` → `website_demo_completed`.
+  Break reached covers both movement-enabled and movement-off branches; the
+  separate `website_demo_movement_viewed` event measures actual suggestion-panel
+  exposure without falsely counting the movement-off path.
+- `website_app_store_clicked` means download link clicked, **not** installed.
+  Use a separate pageview → store-click funnel so visitors downloading directly
+  are not incorrectly required to complete the tour.
+- `website_demo_action` carries only allowlisted `demo_action` values:
+  `try_demo`, `replay`, `session_cancelled`, `notification_dismissed`,
+  `movement_toggled`, `another_suggestion`, `next_target`, `movement_dismissed`,
+  `target_editor_opened`, `target_changed`, `target_reset`. Counts measure whether
+  a page load performed an action, not every repeated click or edited value.
+  A completed tour is not native app use, a focus session or exercise completion.
 - Event properties: fixed canonical home URL, `page: home`,
-  `environment: production|preview`, classified `referral_source`, and allowlisted
+  `environment: production|preview`, `analytics_version: automatic-v2`,
+  classified `referral_source`, and allowlisted
   `utm_source`, `utm_medium`, `utm_campaign`. Unknown values become `other`.
   Full URLs/query strings/fragments, raw referrers, click IDs, typed session names,
   targets, email addresses and arbitrary DOM text are never passed.
@@ -45,17 +62,28 @@ separate layout in `styles.css` and send no analytics.
 - Every event sets `$process_person_profile: false`, `$geoip_disable: true`,
   `$ip: null`. Project-level IP discard is an additional server safeguard.
   The server still receives transport IPs; do not claim otherwise.
-- Filter reports to **`environment = production`**. Local verification uses
+- Payloads include an explicit event timestamp so request-arrival order does not
+  reorder funnel steps. Filter new reports to **`environment = production`** and
+  **`analytics_version = automatic-v2`**, to separate the new model from legacy
+  consenting traffic. Local verification uses
   `preview`; browser tests intercept capture requests instead of sending them.
   Distinct IDs count page loads, **not** unique people or returning users.
 - The [Website discovery — production dashboard](https://eu.posthog.com/project/363387/dashboard/1141225)
-  contains a four-series total-count trend, saved as
-  [Website discovery milestones (consented page loads)](https://eu.posthog.com/project/363387/insights/trvrW0uD).
-  Its saved `environment = production` filter excludes preview traffic.
+  contains the ordered [Demo progression funnel](https://eu.posthog.com/project/363387/insights/nX9AllE6),
+  the separate [App Store click-through funnel](https://eu.posthog.com/project/363387/insights/Qph9zhdG),
+  [Demo interactions by action](https://eu.posthog.com/project/363387/insights/srIE0u8K),
+  and the total-count trend
+  [Website discovery milestones](https://eu.posthog.com/project/363387/insights/trvrW0uD).
+  Both funnels are sequential with a one-hour window. All four reports filter
+  production/automatic-v2 and exclude preview traffic. PostHog labels funnel
+  aggregation "Unique users", but our ephemeral distinct IDs mean **page loads**,
+  not unique people. Reload and opt-out/re-enable start new IDs.
   PostHog's auto-generated starter dashboard is not tailored to this privacy model;
   do not interpret its DAU/retention/country widgets as measurements we support.
 - Before publication, re-read the project IP/autocapture/replay controls, verify
-  live ingestion with preview events, and review policy accuracy. Retention uses
+  live ingestion with preview events, and review policy accuracy. Automatic
+  collection is an owner-directed change, not proof of a legal exemption or an
+  independently completed legal-basis assessment. Retention uses
   the service's existing settings; no custom retention schedule is assumed.
   Native app analytics are out of scope and the app's no-analytics wording remains.
 
@@ -221,8 +249,8 @@ npm test
 
 The tests start their own temporary local HTTP server. They cover the guided
 tour, keyboard navigation, custom input, reset, reduced motion, a no-JavaScript
-fallback, local links, no third-party requests before consent, analytics schema/
-consent/withdrawal/failure handling, and panel clipping at
+fallback, local links, no unexpected third-party resources, automatic analytics
+schema/opt-out/privacy-signal/failure handling, and panel clipping at
 320, 390, 768, 1024 and 1440 pixels. To check another installed browser engine,
 use `BROWSER=webkit npm test` or `BROWSER=firefox npm test` after installing it
 with Playwright.

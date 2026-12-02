@@ -1,4 +1,4 @@
-/* A local product tour. Only fixed milestones are offered to optional analytics. */
+/* A local product tour. Analytics receive only fixed states and action names. */
 (() => {
   "use strict";
 
@@ -38,6 +38,9 @@
   let planningSeconds = 300;
   const lastSuggestions = new Map();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function trackAction(action) {
+    window.dispatchEvent(new CustomEvent("focus-website-demo", { detail: { action } }));
+  }
 
   const movements = [
     {
@@ -207,6 +210,7 @@
 
   function dismissNotification(moveFocus = false) {
     if (state !== "focus") return;
+    trackAction("notification_dismissed");
     panels.focus.hidden = true;
     instruction.textContent = "* No need to wait: use the shortcut here to preview an example break for this website demo only. It is not part of the Mac app and does not shorten a real focus session.";
     if (moveFocus) nextButton.focus({ preventScroll: true });
@@ -218,9 +222,9 @@
   }
 
   function render(nextState, moveFocus = true) {
+    if (state === "movement" && nextState === "break") trackAction("movement_dismissed");
     state = nextState;
-    if (state === "menu") window.dispatchEvent(new CustomEvent("focus-website-demo", { detail: "started" }));
-    if (state === "movement") window.dispatchEvent(new CustomEvent("focus-website-demo", { detail: "movement" }));
+    window.dispatchEvent(new CustomEvent("focus-website-demo", { detail: { state } }));
     const current = states[state];
     window.clearInterval(timer);
     timer = null;
@@ -284,22 +288,26 @@
     event.preventDefault();
     render("focus");
   });
-  get("cancel-session").addEventListener("click", () => render("idle"));
+  get("cancel-session").addEventListener("click", () => { trackAction("session_cancelled"); render("idle"); });
   get("dismiss-notification").addEventListener("click", () => dismissNotification(true));
   get("notification-skip").addEventListener("click", skipToBreak);
   get("notification-note-highlight").addEventListener("click", () => {
     get("demo-skip-note").classList.add("is-highlighted");
   });
-  get("movement-enabled").addEventListener("change", updateMovementToggle);
+  get("movement-enabled").addEventListener("change", () => { trackAction("movement_toggled"); updateMovementToggle(); });
   nextButton.addEventListener("click", () => {
     if (state === "setup") get("session-form").requestSubmit();
     else if (state === "focus") skipToBreak();
-    else render(states[state].next);
+    else {
+      if (state === "complete") trackAction("replay");
+      render(states[state].next);
+    }
   });
-  get("reset-demo").addEventListener("click", () => render("idle"));
-  get("replay-demo").addEventListener("click", () => render("idle"));
+  get("reset-demo").addEventListener("click", () => { trackAction("replay"); render("idle"); });
+  get("replay-demo").addEventListener("click", () => { trackAction("replay"); render("idle"); });
   function anotherMovement() {
     if (state !== "movement" || breakSeconds() === 0) return;
+    trackAction("another_suggestion");
     const rotation = rotations[rotationIndex];
     planningSeconds = breakSeconds();
     const index = rotation.movementIDs.indexOf(movementID);
@@ -311,6 +319,7 @@
   get("another-movement").addEventListener("click", anotherMovement);
   get("next-target").addEventListener("click", () => {
     if (state !== "movement" || breakSeconds() === 0) return;
+    trackAction("next_target");
     rotationIndex = (rotationIndex + 1) % rotations.length;
     const rotation = rotations[rotationIndex];
     const previous = rotation.movementIDs.indexOf(lastSuggestions.get(rotation.id));
@@ -322,8 +331,15 @@
   });
   get("dismiss-movement").addEventListener("click", () => render("break"));
   get("close-movement").addEventListener("click", () => render("break"));
-  ["target-sets", "target-amount", "target-rest-seconds"].forEach((id) => get(id).addEventListener("input", updateTarget));
+  get("target-editor").addEventListener("toggle", () => {
+    if (state === "movement" && get("target-editor").open) trackAction("target_editor_opened");
+  });
+  ["target-sets", "target-amount", "target-rest-seconds"].forEach((id) => get(id).addEventListener("input", () => {
+    updateTarget();
+    if (state === "movement") trackAction("target_changed");
+  }));
   get("reset-target").addEventListener("click", () => {
+    trackAction("target_reset");
     const defaults = defaultTarget(movementByID.get(movementID));
     targets.set(movementID, defaults);
     get("target-sets").value = defaults.sets;
@@ -338,12 +354,16 @@
   });
   demo.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    if (["menu", "setup"].includes(state)) render("idle");
+    if (["menu", "setup"].includes(state)) {
+      if (state === "setup") trackAction("session_cancelled");
+      render("idle");
+    }
     else if (state === "movement") render("break");
   });
   document.querySelectorAll("[data-try-demo]").forEach((link) => {
     link.addEventListener("click", (event) => {
       event.preventDefault();
+      trackAction("try_demo");
       render("idle", false);
       get("interactive-demo").scrollIntoView({ behavior: reducedMotion.matches ? "instant" : "smooth", block: "start" });
       menuTimer.focus({ preventScroll: true });
